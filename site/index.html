@@ -40,6 +40,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,24rem);gap:24px;a
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:3px}
 .tile{aspect-ratio:1;border:1px solid var(--rule);border-radius:4px;font:500 11px/1 "Red Hat Text",sans-serif;display:grid;place-items:center;cursor:pointer;color:var(--ink);padding:0;font-variant-numeric:tabular-nums}
 .tile.dark{color:#fff;border-color:transparent}
+.tile.ours{position:relative;border:2px solid var(--ink)}
+.tile.ours::after{content:"✓";position:absolute;top:-1px;right:1px;font:700 9px/1 "Red Hat Text",sans-serif;color:inherit}
 .tile.dim{opacity:.12}
 .tile.sel{outline:3px solid var(--ink);outline-offset:1px}
 .card{position:sticky;top:16px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px;max-height:calc(100vh - 32px);overflow:auto}
@@ -60,7 +62,7 @@ footer{color:var(--muted);font-size:13.5px;border-top:1px solid var(--rule)}
 <header class="band top">
   <div>
     <h1 id="title">Erdős problems map</h1>
-    <p class="lede" id="lede">Every Erdős problem in formal-conjectures, one tile each, coloured by the furthest a Lean proof of one of its statements has travelled.</p>
+    <p class="lede" id="lede">Every Erdős problem in formal-conjectures, one tile each, coloured by the furthest a Lean proof of one of its statements has travelled. A ✓ and a border mark the problems we have added proofs for.</p>
   </div>
   <div class="tally" id="tally" role="group" aria-label="Filter by status"></div>
 </header>
@@ -92,7 +94,7 @@ document.getElementById('meta').textContent = `formal-conjectures @ ${D.fc_commi
 const tally = document.getElementById('tally');
 tally.innerHTML = ORDER.map(s => `<button class="chip" aria-pressed="true" data-s="${s}"><i class="sw" style="background:var(--${s})"></i><span><b>${D.counts_by_problem[s]}</b><br>${esc(LABEL[s])}</span></button>`).join('');
 const grid = document.getElementById('grid');
-grid.innerHTML = D.problems.map(p => `<button class="tile${DARK.has(p.status)?' dark':''}" style="background:var(--${p.status})" data-n="${p.problem}" title="${p.problem}: ${esc(LABEL[p.status])}">${p.problem}</button>`).join('');
+grid.innerHTML = D.problems.map(p => `<button class="tile${DARK.has(p.status)?' dark':''}${ours.includes(p.status)?' ours':''}" style="background:var(--${p.status})" data-n="${p.problem}" title="${p.problem}: ${esc(LABEL[p.status])}${ours.includes(p.status)?' (ours)':''}">${p.problem}</button>`).join('');
 const tiles = [...grid.children];
 function filter(){
   const q = document.getElementById('q').value.trim().toLowerCase();
