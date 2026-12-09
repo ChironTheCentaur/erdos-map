@@ -1,0 +1,50 @@
+name: Build and deploy the map
+
+on:
+  schedule:
+    - cron: "41 7 * * *"   # daily, 07:41 UTC (after the profile tracker's 06:17 run)
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Self-test (one planted statement per status, compared as a set; four breaks must be seen)
+        run: python3 -I test_build.py
+      - name: Fetch public sources
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: scripts/fetch_sources.sh "$RUNNER_TEMP/src"
+      - name: Build (public sources only)
+        run: |
+          S="$RUNNER_TEMP/src"
+          python3 -I build.py --fc "$S/fc" --fc-commit "$(git -C "$S/fc" rev-parse HEAD)" \
+            --tracker "$S/tracker.md" --fcp "$S/fcp" --fcp-prs "$S/prs.tsv" --public --out _site
+          python3 -I -c "import json,sys; d=json.load(open('_site/erdos_map.json')); u=d['tracker_unmatched']; print('unmatched', u); sys.exit(1 if u else 0)"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

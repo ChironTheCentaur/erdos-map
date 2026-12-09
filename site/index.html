@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Erdős problems map</title>
+<meta name="claude:search" content="A map of the Erdős problems as formalised in formal-conjectures, one numbered tile per problem, coloured by the status of its Lean proofs: merged upstream, proposed upstream, proved in a public repository, partial, proved by others, or still open. Click a tile to see each statement, its status and links. Resembles a periodic table or a wall of numbered index cards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a status board a mathematician scans in one look
+   IDEA a lab wall of numbered index cards, one per Erdős problem, colour-tagged by how far its proof has travelled
+   PICTURE the full grid of every problem number, filled tiles where our Lean proofs reach
+   COLOUR oxford blue band and ink, white panels, magenta for proofs merged upstream, blues for ours not yet upstream
+   TYPE Red Hat Display 700 for title and numbers + Red Hat Text
+   LAYOUT title band with the tally beside it; grid full width beneath; card slides in at right (below on phones) */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e8ecf6);--band:light-dark(#0b1f4b,#0b1f4b);--muted:light-dark(#5a6888,#9aa6c4);--rule:light-dark(#d9deea,#1f2c52);--panel:light-dark(#f4f6fb,#0d1938);
+--MERGED:#e0115f;--UPSTREAM_OPEN:#f27aa5;--PROVED:light-dark(#1d4fd6,#5b8bff);--PROVED_PR:light-dark(#6b93f0,#3f67c9);--PARTIAL:light-dark(#a9c1f7,#2a4384);--PRIVATE:light-dark(#3a3f4d,#8a90a0);--OTHERS:light-dark(#c9cfdd,#2b3554);--SOLVED:light-dark(#eceff5,#162246);--OPEN:light-dark(#ffffff,#070f26)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.top{background:var(--band);color:#fff;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:end}
+h1{font:700 clamp(32px,4.4vw,48px)/1.05 "Red Hat Display",sans-serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.lede{margin:12px 0 0;max-width:62ch;color:#c9d3ee}
+.tally{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px}
+.chip{display:flex;gap:10px;align-items:center;padding:9px 12px;border:1px solid #2c4076;border-radius:8px;background:#102a63;color:#fff;font:inherit;text-align:left;cursor:pointer;min-height:44px}
+.chip[aria-pressed=false]{opacity:.45}
+.chip:focus-visible,.tile:focus-visible,input:focus-visible{outline:3px solid var(--MERGED);outline-offset:2px}
+.sw{width:16px;height:16px;border-radius:3px;flex:none;border:1px solid #ffffff55}
+.chip b{font:700 20px/1 "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums}
+.chip span{font-size:13px;line-height:1.2}
+.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-block:16px 8px}
+.tools input{font:16px "Red Hat Text",sans-serif;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);width:min(100%,22em)}
+.note{color:var(--muted);font-size:14px;margin:0}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,24rem);gap:24px;align-items:start;padding-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:3px}
+.tile{aspect-ratio:1;border:1px solid var(--rule);border-radius:4px;font:500 11px/1 "Red Hat Text",sans-serif;display:grid;place-items:center;cursor:pointer;color:var(--ink);padding:0;font-variant-numeric:tabular-nums}
+.tile.dark{color:#fff;border-color:transparent}
+.tile.dim{opacity:.12}
+.tile.sel{outline:3px solid var(--ink);outline-offset:1px}
+.card{position:sticky;top:16px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:18px;max-height:calc(100vh - 32px);overflow:auto}
+.card h2{font:700 30px/1.05 "Red Hat Display",sans-serif;margin:0 0 4px}
+.card .links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:6px 0 14px}
+.st{border-top:1px solid var(--rule);padding:10px 0}
+.st code{font:500 13px/1.35 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;display:block}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:99px;margin:6px 6px 0 0;white-space:nowrap}
+.st ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.empty{color:var(--muted)}
+footer{color:var(--muted);font-size:13.5px;border-top:1px solid var(--rule)}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}main{grid-template-columns:minmax(0,1fr)}.card{position:static;max-height:none}}
+@media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(32px,1fr))}.tile{font-size:10px}}
+@media(prefers-reduced-motion:no-preference){.tile{transition:opacity .15s}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div>
+    <h1 id="title">Erdős problems map</h1>
+    <p class="lede" id="lede">Every Erdős problem in formal-conjectures, one tile each, coloured by the furthest a Lean proof of one of its statements has travelled.</p>
+  </div>
+  <div class="tally" id="tally" role="group" aria-label="Filter by status"></div>
+</header>
+<div class="band tools" style="padding-block:16px 8px">
+  <input id="q" type="search" placeholder="Problem number or statement name" aria-label="Search">
+  <p class="note" id="meta"></p>
+</div>
+<main class="band">
+  <div class="grid" id="grid" aria-label="Problems"></div>
+  <aside class="card" id="card" aria-live="polite"><p class="empty">Pick a tile to see its statements.</p></aside>
+</main>
+<footer class="band" id="foot"></footer>
+<script id="data" type="application/json">/*ERDOS_MAP_DATA*/</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const LABEL = {MERGED:'Proof merged upstream',UPSTREAM_OPEN:'Proposed upstream',PROVED:'Proved, public repo',PROVED_PR:'Proved, open PR',PARTIAL:'Partial, named hypothesis',PRIVATE:'Proved, not yet public',OTHERS:'Proved by others',SOLVED:'Solved, no formal proof',OPEN:'Open'};
+const ORDER = Object.keys(LABEL).filter(s => s in D.counts_by_problem && (s !== 'PRIVATE' || !D.public));
+const DARK = new Set(['MERGED','PROVED','PROVED_PR','PRIVATE']);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const url = u => /^https:\/\//.test(u || '') ? esc(u) : '';
+const byKey = Object.fromEntries(D.statements.map(s => [s.key, s]));
+const on = new Set(ORDER);
+let sel = null;
+const ours = ['MERGED','UPSTREAM_OPEN','PROVED','PROVED_PR','PARTIAL','PRIVATE'];
+const touched = D.problems.filter(p => ours.includes(p.status)).length;
+document.getElementById('title').textContent = `Lean proofs reach ${touched} of ${D.problems.length} Erdős problems`;
+document.getElementById('meta').textContent = `formal-conjectures @ ${D.fc_commit.slice(0,10)} · formal-conjectures-proofs @ ${(D.fcp_commit||'').slice(0,10)} · ${D.statements.length} research statements`;
+const tally = document.getElementById('tally');
+tally.innerHTML = ORDER.map(s => `<button class="chip" aria-pressed="true" data-s="${s}"><i class="sw" style="background:var(--${s})"></i><span><b>${D.counts_by_problem[s]}</b><br>${esc(LABEL[s])}</span></button>`).join('');
+const grid = document.getElementById('grid');
+grid.innerHTML = D.problems.map(p => `<button class="tile${DARK.has(p.status)?' dark':''}" style="background:var(--${p.status})" data-n="${p.problem}" title="${p.problem}: ${esc(LABEL[p.status])}">${p.problem}</button>`).join('');
+const tiles = [...grid.children];
+function filter(){
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  tiles.forEach((t,i) => {
+    const p = D.problems[i];
+    const hitQ = !q || String(p.problem) === q || (isNaN(+q) && p.statements.some(k => k.toLowerCase().includes(q)));
+    t.classList.toggle('dim', !(on.has(p.status) && hitQ));
+  });
+}
+function show(n){
+  const p = D.problems.find(x => x.problem === n);
+  if (!p) return;
+  sel = n;
+  tiles.forEach(t => t.classList.toggle('sel', +t.dataset.n === n));
+  const rows = p.statements.map(k => byKey[k]).map(s => {
+    const seen = new Set();
+    const own = (s.ours||[]).filter(o => { const k = o.kind + (o.url || o.source); return !seen.has(k) && seen.add(k); }).map(o => {
+      const where = o.url ? (o.source.startsWith('fcp-pr') ? 'PR #' + o.source.split('-').pop() : o.url.split('/').pop()) : o.source;
+      return `<li>${esc(o.kind === 'partial' ? 'partial, from ' + (o.hypothesis||'a named hypothesis') : 'proved')} in ${url(o.url) ? `<a href="${url(o.url)}">${esc(where)}</a>` : esc(where)}</li>`;
+    }).join('');
+    const up = url(s.upstream_pr) ? `<li><a href="${url(s.upstream_pr)}">upstream pull request</a></li>` : '';
+    const fl = url(s.fc_link) ? `<li><a href="${url(s.fc_link)}">formal proof linked in formal-conjectures</a></li>` : '';
+    return `<div class="st"><code>${esc(s.decl)}</code><span class="tag" style="background:var(--${s.status});color:${DARK.has(s.status)?'#fff':'inherit'}">${esc(LABEL[s.status])}</span><span class="tag" style="border:1px solid var(--rule)">FC: ${esc(s.fc_category)}</span>${(own||up||fl)?`<ul>${own}${up}${fl}</ul>`:''}</div>`;
+  }).join('');
+  document.getElementById('card').innerHTML = `<h2>Problem ${p.problem}</h2><div class="links"><a href="${url(p.erdosproblems)}">erdosproblems.com</a><a href="${url(p.fc_file)}">formal-conjectures file</a></div>${rows}`;
+  if (location.hash !== '#p' + n) history.replaceState(null, '', '#p' + n);
+}
+tally.addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const s = b.dataset.s;
+  on.has(s) ? on.delete(s) : on.add(s);
+  b.setAttribute('aria-pressed', on.has(s));
+  filter();
+});
+grid.addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) show(+t.dataset.n); });
+document.getElementById('q').addEventListener('input', () => {
+  filter();
+  const q = document.getElementById('q').value.trim();
+  if (/^\d+$/.test(q)) show(+q);
+});
+document.getElementById('foot').innerHTML = `Statuses are computed by a script from public sources: the formal-conjectures Erdős files (category and formal_proof links), the merged and open upstream pull requests listed by the profile tracker, and the Lean modules of formal-conjectures-proofs on main and in open pull requests. A statement counts as proved when a theorem carries its exact name; as partial when a theorem named <code>name_of_Hypothesis</code> proves it from a named hypothesis. Statements are linked, not copied: read each one at erdosproblems.com or in its formal-conjectures file.${D.public ? '' : ' <b>Private build: includes rh-lab rows.</b>'}`;
+const h = location.hash.match(/^#p(\d+)$/);
+show(h ? +h[1] : (D.problems.find(p => p.status === 'MERGED') || D.problems[0]).problem);
+window.addEventListener('hashchange', () => { const m = location.hash.match(/^#p(\d+)$/); if (m) show(+m[1]); });
+}
+</script>
+</body>
+</html>
