@@ -2,7 +2,7 @@ name: Build and deploy the map
 
 on:
   schedule:
-    - cron: "41 7 */3 * *"   # every 3 days, 07:41 UTC (after the profile tracker's 06:17 run)
+    - cron: "41 7 * * *"   # daily, 07:41 UTC (after the profile tracker's 06:17 run)
   push:
     branches: [main]
   workflow_dispatch: {}
