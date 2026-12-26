@@ -52,7 +52,7 @@ end Erdos4
 }
 TRACKER = """| Merged | PR | What landed |
 |---|---|---|
-| 2026-12-09 | [#10](https://github.com/google-deepmind/formal-conjectures/pull/10) | ErdosProblems/1: [`erdos_1`](https://palomar-registry.org/entry.html?id=X) |
+| 2026-12-09 | [#10](https://github.com/google-deepmind/formal-conjectures/pull/10) | CramerConjecture, ErdosProblems/1: [`erdos_1`](https://palomar-registry.org/entry.html?id=X), [`cramer_conjecture.variants.conditional_rh`](https://palomar-registry.org/entry.html?id=X) |
 - [#11](https://github.com/google-deepmind/formal-conjectures/pull/11) feat(ErdosProblems/4): link proofs of `erdos_kleitman`
 """
 FCP_MAIN = '''namespace Erdos1

@@ -102,23 +102,33 @@ def fc_statements(fc_dir):
 # ---------------------------------------------------------------- tracker (our upstream PRs)
 def tracker_rows(readme_text, fc):
     """(merged, open, unmatched): {fc key: pr_url} parsed from the profile README tracker block.
-    Only lines naming ErdosProblems/N are read; every backticked name must resolve to an FC key."""
+    Only lines naming ErdosProblems/N are read; every backticked Erdős name must resolve to an FC
+    key. Multi-area rows that also name a non-Erdős area (e.g. `CramerConjecture, ErdosProblems/233:`)
+    skip non-Erdős declaration names cleanly."""
     merged, opened, unmatched = {}, {}, []
     for line in readme_text.splitlines():
         if line.startswith("| 20") and "ErdosProblems/" in line:
             cells = [c.strip() for c in line.strip("|").split("|")]
             target, names = merged, TICK_RE.findall(cells[2])
-            area = int(AREA_RE.search(cells[2]).group(1))
+            prefix = cells[2].split(":", 1)[0]
+            areas = [int(m) for m in AREA_RE.findall(prefix)]
+            has_other_area = any(
+                a.strip() and not AREA_RE.fullmatch(a.strip()) for a in prefix.split(",")
+            )
         elif line.startswith("- [#") and "ErdosProblems/" in line:
             target, names = opened, TICK_RE.findall(line)
-            area = int(AREA_RE.search(line).group(1))
+            areas = [int(m) for m in AREA_RE.findall(line)]
+            has_other_area = False
         else:
             continue
         pr = re.search(r"\((https://[^)]+/pull/\d+)\)", line)
         for d in names:
-            k = resolve(fc, area, canon(d)[1])
+            dn, short = canon(d)
+            k = next((resolve(fc, a, short) for a in areas if resolve(fc, a, short) is not None), None)
             if k is None:
-                unmatched.append(f"{area}:{d}")
+                if has_other_area and dn is None and not short.startswith("erdos_"):
+                    continue
+                unmatched.append(f"{areas[0]}:{d}")
             else:
                 target[k] = pr.group(1) if pr else None
     return merged, opened, unmatched
